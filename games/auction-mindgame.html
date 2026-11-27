@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#05070b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>1분 경매 눈치싸움</title>
+<meta name="description" content="15초 호가, 라이벌 3명과 겨루는 물건 5개 경매 심리전 미니게임. 추정가와 감정가 사이에서 낙찰가를 판단하세요. 설치 없이 브라우저에서 바로 플레이.">
+<style>
+  :root{
+    --bg:#05070b;
+    --panel:#0b1018;
+    --panel2:#111823;
+    --line:#1c2634;
+    --line2:#26364a;
+    --text:#e9eff7;
+    --muted:#7c8798;
+    --dim:#56637a;
+    --gold:#ffc95c;
+    --gold2:#f0a92b;
+    --green:#35d08a;
+    --red:#ff4d63;
+    --blue:#59a5ff;
+    --gold-soft:rgba(255,201,92,.13);
+    --green-soft:rgba(53,208,138,.13);
+    --red-soft:rgba(255,77,99,.13);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);}
+  body{
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Malgun Gothic','Noto Sans KR','Segoe UI',sans-serif;
+    overflow:hidden;
+    -webkit-text-size-adjust:100%;
+    -webkit-user-select:none;user-select:none;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0;}
+  b,strong{font-weight:800;}
+  em{font-style:normal;}
+  .hidden{display:none !important;}
+  .up{color:var(--green) !important;}
+  .down{color:var(--red) !important;}
+  .flat{color:var(--muted) !important;}
+
+  #app{
+    position:relative;
+    height:100vh;height:100dvh;
+    max-width:560px;
+    margin:0 auto;
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:manipulation;
+    background:
+      radial-gradient(110% 52% at 50% -8%, #14202f 0%, rgba(20,32,47,0) 62%),
+      radial-gradient(90% 46% at 100% 108%, #131a12 0%, rgba(19,26,18,0) 66%),
+      var(--bg);
+  }
+
+  /* ================= LOBBY ================= */
+  .lobby{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;gap:12px;
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+  }
+  .lobby-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+  .brand{display:flex;align-items:center;gap:11px;}
+  .brand-mark{
+    width:44px;height:44px;border-radius:13px;flex:0 0 auto;
+    display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(160deg,#1e2b3f,#0d1626);
+    box-shadow:0 0 0 1px #26364a inset, 0 8px 22px rgba(0,0,0,.5);
+  }
+  .brand h1{margin:0;font-size:20px;letter-spacing:-.5px;line-height:1.15;}
+  .brand p{margin:3px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.1px;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:11px;font-size:16px;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:#0d141e;border:1px solid var(--line);color:#c8d3e2;
+    transition:transform .12s, background .2s;
+  }
+  .icon-btn:active{transform:scale(.94);}
+
+  .record-pill{
+    display:flex;align-items:center;gap:11px;
+    padding:11px 13px;border-radius:14px;
+    background:linear-gradient(120deg,rgba(255,201,92,.10),rgba(255,201,92,.02));
+    border:1px solid rgba(255,201,92,.22);
+  }
+  .rp-icon{font-size:18px;}
+  .rp-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
+  .rp-body span{font-size:10.5px;color:#a9905d;letter-spacing:.3px;}
+  .rp-body b{font-size:16px;color:var(--gold);letter-spacing:-.3px;}
+  .rp-sub{font-size:11.5px;color:var(--muted);}
+
+  .rules{display:flex;flex-direction:column;gap:7px;}
+  .rule{display:flex;gap:9px;align-items:flex-start;}
+  .rule b{
+    width:17px;height:17px;flex:0 0 auto;margin-top:1px;
+    display:grid;place-items:center;border-radius:6px;
+    font-Size:10.5px;font-weight:800;
+    background:#16202e;color:var(--gold);border:1px solid #26364a;
+  }
+  .rule p{margin:0;font-size:12.4px;line-height:1.45;color:#a7b4c6;}
+  .rule p em{color:var(--gold);font-weight:700;}
+
+  .section-label{font-size:11px;color:var(--dim);letter-spacing:.6px;margin-top:2px;}
+  .rivals-preview{display:flex;flex-direction:column;gap:6px;}
+  .rv-prev{
+    display:flex;align-items:center;gap:9px;
+    padding:8px 11px;border-radius:11px;background:var(--panel);border:1px solid var(--line);
+  }
+  .rv-prev .e{font-size:15px;width:20px;text-align:center;}
+  .rv-prev .n{font-size:12.5px;font-weight:700;}
+  .rv-prev .t{font-size:11px;color:var(--muted);margin-left:auto;text-align:right;}
+
+  .primary{
+    width:100%;height:52px;border-radius:15px;
+    font-size:16px;font-weight:800;letter-spacing:-.2px;color:#241a05;
+    background:linear-gradient(160deg,#ffd977,#f0a92b);
+    box-shadow:0 10px 26px rgba(240,169,43,.28), 0 0 0 1px rgba(255,224,150,.35) inset;
+    transition:transform .1s, filter .2s;
+  }
+  .primary:active{transform:scale(.985);filter:brightness(1.06);}
+  .start{margin-top:auto;}
+  .ghost{
+    width:100%;height:42px;border-radius:12px;font-size:13px;font-weight:700;color:#9fb0c6;
+    background:#0d141e;border:1px solid var(--line);
+  }
+  .ghost:active{background:#131c28;}
+  .fine{margin:0;font-size:10.5px;line-height:1.5;color:var(--dim);text-align:center;}
+
+  /* ================= GAME ================= */
+  .game{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;gap:7px;
+    padding:calc(8px + env(safe-area-inset-top)) 12px calc(9px + env(safe-area-inset-bottom));
+    overflow:hidden;
+  }
+  .hud{display:flex;align-items:center;gap:8px;}
+  .round-chip,.cash-chip{
+    display:flex;align-items:center;gap:6px;
+    height:30px;padding:0 11px;border-radius:9px;
+    background:var(--panel);border:1px solid var(--line);
+  }
+  .round-chip span{font-size:9.5px;letter-spacing:.8px;color:var(--dim);}
+  .round-chip b{font-size:13px;color:var(--gold);letter-spacing:-.2px;}
+  .cash-chip{margin-left:auto;gap:7px;padding-right:12px;}
+  .cash-chip span{font-size:10.5px;color:var(--muted);}
+  .cash-chip b{font-size:14px;letter-spacing:-.3px;}
+  .hud .icon-btn{width:34px;height:30px;border-radius:9px;font-size:14px;}
+
+  .itemcard{
+    display:flex;align-items:center;gap:11px;
+    padding:10px 12px;border-radius:15px;
+    background:
+      linear-gradient(120deg,rgba(255,201,92,.055),rgba(255,201,92,0) 55%),
+      var(--panel);
+    border:1px solid var(--line);
+    animation:cardIn .3s ease;
+  }
+  .item-emoji{
+    width:44px;height:44px;flex:0 0 auto;border-radius:12px;
+    display:grid;place-items:center;font-size:23px;
+    background:linear-gradient(160deg,#1a2537,#0d1521);
+    box-shadow:0 0 0 1px #26364a inset;
+  }
+  .item-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;}
+  .item-name{font-size:14.5px;font-weight:800;letter-spacing:-.35px;line-height:1.25;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .item-tag{font-size:10.5px;color:var(--muted);line-height:1.3;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .chips{display:flex;gap:5px;margin-top:1px;flex-wrap:wrap;}
+  .chip{
+    font-size:9.5px;padding:2px 7px;border-radius:6px;color:#b9c6d8;
+    background:#131c28;border:1px solid #223148;white-space:nowrap;
+  }
+  .chip b{color:var(--gold);font-size:10px;}
+  .chip.base b{color:#9fb0c6;}
+
+  .stage{
+    padding:9px 12px 10px;border-radius:15px;
+    background:var(--panel2);border:1px solid var(--line);
+    display:flex;flex-direction:column;gap:8px;
+    position:relative;
+  }
+  .stage-top{display:flex;align-items:center;gap:12px;}
+  .clock{display:flex;align-items:baseline;gap:2px;flex:0 0 auto;}
+  .clock b{
+    font-size:32px;line-height:.95;letter-spacing:-1.5px;font-weight:900;
+    color:var(--text);transition:color .2s;
+  }
+  .clock b.warn{color:var(--red);animation:pulse .5s ease-in-out infinite;}
+  .clock span{font-size:10.5px;color:var(--muted);}
+  .pricebox{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:1px;}
+  .plabel{font-size:9.5px;letter-spacing:.6px;color:var(--dim);}
+  .pval{display:flex;align-items:baseline;gap:2px;}
+  .pval b{font-size:25px;letter-spacing:-1px;color:var(--gold);font-weight:900;line-height:1.05;}
+  .pval b.pulse{animation:pricePop .28s cubic-bezier(.2,1.4,.4,1);}
+  .pval span{font-size:11px;color:#b08d3d;}
+  .pwho{font-size:10.5px;color:var(--muted);}
+  .pwho.mine{color:var(--green);font-weight:700;}
+  .ext-badge{
+    position:absolute;left:50%;top:6px;transform:translateX(-50%);
+    font-size:11px;font-weight:800;color:#0a1a12;
+    background:var(--green);padding:2px 8px;border-radius:7px;
+    box-shadow:0 0 18px rgba(53,208,138,.5);
+  }
+  .ext-badge.pop{animation:popIn .3s cubic-bezier(.2,1.5,.4,1);}
+  .timebar{height:4px;border-radius:99px;background:#0a111a;overflow:hidden;}
+  .timebar i{
+    display:block;height:100%;width:100%;border-radius:99px;
+    background:linear-gradient(90deg,#ffd977,#f0a92b);
+    transition:width .1s linear, background .3s;
+  }
+  .timebar.low i{background:linear-gradient(90deg,#ff7b8c,#e02f48);}
+
+  .rivals{display:flex;gap:6px;}
+  .rival{
+    flex:1;min-width:0;display:flex;align-items:center;gap:6px;
+    padding:6px 8px;border-radius:10px;
+    background:var(--panel);border:1px solid var(--line);
+    transition:border-color .2s, background .2s, transform .15s;
+  }
+  .rival.leading{border-color:rgba(255,201,92,.55);background:rgba(255,201,92,.08);}
+  .rival.broke{opacity:.42;}
+  .rv-emoji{font-size:13px;flex:0 0 auto;}
+  .rv-body{min-width:0;display:flex;flex-direction:column;line-height:1.15;}
+  .rv-body b{font-size:10.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rv-cash{font-size:9.5px;color:var(--dim);}
+  .rv-mood{
+    font-size:9px;color:#ffd98a;margin-left:auto;flex:0 1 auto;
+    max-width:58px;padding:1px 5px;border-radius:6px;
+    background:rgba(255,201,92,.12);border:1px solid rgba(255,201,92,.2);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    opacity:.95;
+  }
+
+  .feed{
+    flex:1;min-height:60px;
+    display:flex;flex-direction:column;gap:3px;
+    padding:7px 10px;border-radius:12px;
+    background:#080d14;border:1px solid #141c27;
+    overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .feed::-webkit-scrollbar{width:0;height:0;}
+  .line{display:flex;gap:6px;font-size:11.5px;line-height:1.4;animation:logIn .18s ease;flex:0 0 auto;}
+  .line .who{
+    flex:0 0 auto;font-weight:800;font-size:10.5px;padding:0 5px;border-radius:5px;
+    background:#182334;color:#9fb0c6;height:17px;line-height:17px;
+  }
+  .line.user .txt{color:#d9e6f7;font-weight:700;}
+  .line.user .who{background:rgba(53,208,138,.16);color:var(--green);}
+  .line.rival .who{background:#1b2330;color:#a9b8cb;}
+  .line.system .txt{color:#95a4b8;}
+  .line.system .txt b{color:var(--gold);}
+  .line .txt{min-width:0;word-break:keep-all;overflow-wrap:anywhere;}
+
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+  .bid{
+    position:relative;height:46px;border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:linear-gradient(170deg,#1a2537,#101927);
+    border:1px solid #2a3b52;color:var(--text);
+    transition:transform .08s, filter .15s, background .2s;
+  }
+  .bid b{font-size:14.5px;font-weight:800;letter-spacing:-.3px;}
+  .bid span{font-size:8.5px;color:#7e8da3;letter-spacing:.2px;}
+  .bid:active:not(:disabled){transform:scale(.96);filter:brightness(1.14);}
+  .bid.allin{
+    grid-column:1/3;
+    background:linear-gradient(160deg,rgba(255,201,92,.20),rgba(240,169,43,.06));
+    border-color:rgba(255,201,92,.45);color:var(--gold);
+  }
+  .bid.allin span{color:#a98f4f;}
+  .bid.off,.passbtn.off{opacity:.34;}
+  .bid:disabled,.passbtn:disabled{cursor:default;}
+  .passbtn{
+    height:46px;border-radius:12px;font-size:13px;font-weight:800;color:#93a3b8;
+    background:#0c131d;border:1px solid var(--line);
+    transition:transform .08s, background .2s;
+  }
+  .passbtn:active:not(:disabled){transform:scale(.96);background:#141d29;}
+  .bidhint{font-size:10px;color:var(--dim);text-align:center;height:12px;line-height:12px;letter-spacing:.2px;}
+  .actions.deny{animation:shake .3s ease;}
+
+  .toast{
+    position:absolute;left:50%;bottom:78px;transform:translate(-50%,8px);
+    padding:7px 13px;border-radius:99px;
+    background:rgba(18,26,38,.96);border:1px solid #2b3b52;
+    font-size:11.5px;color:#cfdcec;white-space:nowrap;
+    opacity:0;pointer-events:none;transition:opacity .18s, transform .18s;
+    z-index:12;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  /* ================= OVERLAYS ================= */
+  .overlay{
+    position:absolute;inset:0;z-index:20;
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;
+    background:rgba(3,5,9,.8);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    animation:fadeIn .18s ease;
+  }
+  .sheet{
+    width:100%;max-width:400px;max-height:100%;
+    overflow-y:auto;
+    padding:20px 18px;border-radius:22px;
+    background:linear-gradient(170deg,#111b29,#0a0f18 70%);
+    border:1px solid #223148;
+    box-shadow:0 26px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.02) inset;
+    animation:popIn .26s cubic-bezier(.2,1.35,.4,1);
+  }
+  .rev-tag{
+    display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;
+    padding:3px 10px;border-radius:8px;margin-bottom:10px;
+    background:#1a2434;color:#93a3b8;
+  }
+  .rev-tag.win{background:rgba(53,208,138,.16);color:var(--green);}
+  .rev-tag.lose{background:rgba(255,77,99,.16);color:var(--red);}
+  .rev-tag.none{background:#182231;color:#8b99ad;}
+  .rev-emoji{font-size:38px;line-height:1;margin-bottom:8px;animation:popIn .35s ease;}
+  .rev-name{font-size:17px;font-weight:800;letter-spacing:-.4px;line-height:1.3;margin-bottom:13px;}
+  .rev-rows{display:flex;flex-direction:column;gap:1px;border-radius:12px;overflow:hidden;border:1px solid #1d2838;}
+  .rev-rows>div{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 12px;background:#0d141f;
+  }
+  .rev-rows span{font-size:11.5px;color:var(--muted);}
+  .rev-rows b{font-size:14.5px;letter-spacing:-.3px;}
+  .rev-diff{
+    margin:11px 0 8px;font-size:19px;font-weight:900;letter-spacing:-.5px;text-align:center;
+    padding:8px 0;border-radius:11px;background:#0d141f;
+  }
+  .rev-note{font-size:11px;color:var(--muted);line-height:1.5;text-align:center;margin-bottom:16px;min-height:32px;}
+
+  .grade{
+    width:64px;height:64px;border-radius:18px;margin:0 auto 10px;
+    display:grid;place-items:center;font-size:31px;font-weight:900;letter-spacing:-1px;
+    animation:stampIn .4s cubic-bezier(.2,1.6,.4,1);
+  }
+  .grade.g-s{background:linear-gradient(160deg,#ffd977,#f0a72c);color:#3a2400;box-shadow:0 0 30px rgba(255,201,92,.55);}
+  .grade.g-a{background:linear-gradient(160deg,#63dfa9,#2f9d73);color:#04231a;box-shadow:0 0 24px rgba(53,208,138,.4);}
+  .grade.g-b{background:linear-gradient(160deg,#7fb8ff,#3d7fd6);color:#04121f;box-shadow:0 0 22px rgba(89,165,255,.34);}
+  .grade.g-c{background:linear-gradient(160deg,#8ea1b9,#5c6d85);color:#0a1018;}
+  .grade.g-d{background:linear-gradient(160deg,#4d5a6d,#2b3542);color:#9fb0c6;}
+  .res-title{font-size:19px;font-weight:900;text-align:center;letter-spacing:-.5px;}
+  .res-sub{font-size:11.5px;color:#8b99ad;text-align:center;margin-top:4px;line-height:1.45;}
+  .record-pill2{
+    display:block;width:fit-content;margin:9px auto 0;
+    font-size:11px;font-weight:800;color:#3a2400;
+    background:linear-gradient(160deg,#ffd977,#f0a92b);
+    padding:3px 11px;border-radius:99px;
+    animation:popIn .3s ease;
+  }
+  .res-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:14px 0 10px;
+    border-radius:13px;overflow:hidden;border:1px solid #1d2838;background:#1d2838;}
+  .res-grid>div{background:#0d141f;padding:9px 12px;display:flex;flex-direction:column;gap:2px;}
+  .res-grid span{font-size:10.5px;color:var(--muted);}
+  .res-grid b{font-size:15.5px;letter-spacing:-.4px;}
+  .res-list{display:flex;flex-direction:column;gap:3px;margin-bottom:11px;max-height:120px;overflow-y:auto;}
+  .rl{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:#0b1119;}
+  .rl.mine{background:rgba(53,208,138,.07);}
+  .rl-e{font-size:13px;}
+  .rl-m{min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+  .rl-m b{font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rl-m span{font-size:9.5px;color:var(--dim);}
+  .rl-d{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--dim);}
+  .res-best{font-size:11px;color:var(--muted);text-align:center;margin-bottom:13px;}
+  .res-best b{color:var(--gold);}
+  .sheet .ghost{margin-top:7px;}
+
+  /* ================= ANIMATIONS ================= */
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+  @keyframes cardIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  @keyframes logIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @keyframes stampIn{0%{opacity:0;transform:scale(1.9) rotate(-9deg)}60%{opacity:1;transform:scale(.94) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.94)}}
+  @keyframes pricePop{0%{transform:scale(1)}35%{transform:scale(1.13);color:#fff6dc}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+  }
+  @media (max-height:640px){
+    .item-tag{display:none;}
+    .clock b{font-size:27px;}
+    .pval b{font-size:22px;}
+    .bid,.passbtn{height:42px;}
+    .sheet{padding:16px 15px;}
+    .rev-emoji{font-size:31px;}
+  }
+  /* landscape / very short viewports: keep one screen, drop the log */
+  @media (max-height:520px){
+    .game{gap:5px;}
+    .item-tag{display:none;}
+    .item-emoji{width:32px;height:32px;font-size:17px;border-radius:9px;}
+    .itemcard{padding:6px 10px;}
+    .item-name{font-size:12.5px;}
+    .feed{display:none;}
+    .clock b{font-size:24px;}
+    .pval b{font-size:20px;}
+    .stage{padding:6px 10px 7px;gap:5px;}
+    .bid,.passbtn{height:38px;}
+    .bid span{display:none;}
+    .rivals{display:none;}
+  }
+  @media (min-height:760px){
+    .item-emoji{width:52px;height:52px;font-size:27px;border-radius:14px;}
+    .item-name{font-size:16px;}
+    .item-tag{font-size:11.5px;}
+    .clock b{font-size:38px;}
+    .pval b{font-size:29px;}
+    .rival{padding:8px 10px;}
+    .rv-body b{font-size:11.5px;}
+    .rv-cash{font-size:10px;}
+    .bid,.passbtn{height:54px;}
+    .bid b{font-size:16px;}
+    .line{font-size:12.5px;}
+    .stage{padding:12px 13px 13px;}
+  }
+
+  /* ============ 미니게임 포털 연결 (한판 미니게임) ============ */
+  .mgh-nav{
+    display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+    margin:14px auto 0;width:100%;
+  }
+  .mgh-link{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:9px 14px;border-radius:999px;
+    font-size:11.5px;font-weight:800;letter-spacing:-.1px;line-height:1.2;
+    color:#93a2b8;text-decoration:none;
+    background:rgba(255,255,255,.045);
+    border:1px solid rgba(255,255,255,.10);
+    transition:color .16s,background .16s,border-color .16s,transform .1s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mgh-link:hover{color:#eef3fb;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.20);}
+  .mgh-link:active{transform:scale(.97);}
+  .mgh-link--home{color:#cdd8e8;}
+  .mgh-ad{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    min-height:64px;margin-top:12px;padding:10px;border-radius:12px;
+    border:1px dashed rgba(140,160,190,.20);
+    color:#5c6879;font-size:10px;font-weight:800;letter-spacing:.14em;
+  }
+  .mgh-ad em{font-style:normal;font-size:9.5px;letter-spacing:0;font-weight:600;color:#4b5666;}
+  @media (max-width:380px){ .mgh-link{padding:8px 11px;font-size:11px;} }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== LOBBY ===== -->
+  <main id="lobby" class="lobby">
+    <div class="lobby-top">
+      <div class="brand">
+        <div class="brand-mark">🔨</div>
+        <div>
+          <h1>1분 경매 눈치싸움</h1>
+          <p>물건 5개 · 15초 호가 · 라이벌 3명</p>
+        </div>
+      </div>
+      <button id="muteLobby" class="icon-btn" aria-label="소리 켜고 끄기">🔊</button>
+    </div>
+
+    <div class="record-pill">
+      <span class="rp-icon">🏆</span>
+      <div class="rp-body">
+        <span>개인 최고 기록 · 총자산</span>
+        <b id="recValue">기록 없음</b>
+      </div>
+      <span class="rp-sub" id="recSub">첫 판에 도전</span>
+    </div>
+
+    <div class="rules">
+      <div class="rule"><b>1</b><p>시드머니 <em>1,000만 원</em>으로 물건 5개를 노린다.</p></div>
+      <div class="rule"><b>2</b><p>물건마다 <em>15초</em>. 마지막 3초 입찰은 <em>3초 연장</em>.</p></div>
+      <div class="rule"><b>3</b><p>추정가는 전원 공개. <em>중간값 아래</em>로 사면 유리하고, 넘기면 적자 위험.</p></div>
+      <div class="rule"><b>4</b><p>패스도 전략. 안 쓴 현금은 그대로 내 자산.</p></div>
+    </div>
+
+    <div class="section-label">오늘의 라이벌</div>
+    <div class="rivals-preview" id="rivalsPreview"></div>
+
+    <button id="startBtn" class="primary start">🔨 경매장 입장</button>
+    <p class="fine">기록은 이 브라우저에만 저장됩니다 · 소리는 우측 상단에서 끌 수 있어요</p>
+
+    <nav class="mgh-nav" aria-label="미니게임 포털 이동">
+      <a class="mgh-link mgh-link--home" href="../index.html">🏠 미니게임 홈</a>
+      <a class="mgh-link" href="candle-battle-1min.html">📈 다른 게임</a>
+    </nav>
+
+    <!-- 광고 슬롯 : 이 게임 로비 하단 (승인 후 애드센스/애드핏 코드로 교체)
+         붙여 넣을 코드는 포털 README.md 의 '광고 코드 넣는 곳' 참고 -->
+    <div class="mgh-ad" data-ad-slot="game-auction-lobby">
+      <span>ADVERTISEMENT</span>
+      <em>광고 영역</em>
+    </div>
+  </main>
+
+  <!-- ===== GAME ===== -->
+  <section id="game" class="game hidden">
+    <div class="hud">
+      <div class="round-chip"><span>ROUND</span><b id="roundTag">1/5</b></div>
+      <div class="cash-chip"><span>현금</span><b id="hudCash">1,000만</b></div>
+      <button id="muteBtn" class="icon-btn" aria-label="소리 켜고 끄기">🔊</button>
+    </div>
+
+    <div class="itemcard" id="itemCard">
+      <div class="item-emoji" id="itemEmoji">🔨</div>
+      <div class="item-main">
+        <div class="item-name" id="itemName">—</div>
+        <div class="item-tag" id="itemTag">—</div>
+        <div class="chips">
+          <span class="chip">추정 <b id="estChip">—</b></span>
+          <span class="chip base">시작가 <b id="baseChip">—</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-top">
+        <div class="clock"><b id="timeNum">15</b><span>초</span></div>
+        <div class="pricebox">
+          <span class="plabel">현재 최고가</span>
+          <div class="pval"><b id="priceVal">—</b><span>원</span></div>
+          <span class="pwho" id="priceWho">선두 없음</span>
+        </div>
+      </div>
+      <div class="timebar" id="timeBarWrap"><i id="timeBar"></i></div>
+      <div class="ext-badge hidden" id="extBadge">+3초</div>
+    </div>
+
+    <div class="rivals" id="rivalsRow"></div>
+
+    <div class="feed" id="feed"></div>
+
+    <div class="actions" id="actions">
+      <button class="bid" id="btn10"><b>+10만</b><span>100,000원</span></button>
+      <button class="bid" id="btn30"><b>+30만</b><span>300,000원</span></button>
+      <button class="bid" id="btn50"><b>+50만</b><span>500,000원</span></button>
+      <button class="bid allin" id="btnAll"><b>올인</b><span>남은 현금 전부</span></button>
+      <button class="passbtn" id="btnPass">패스</button>
+    </div>
+    <div class="bidhint" id="bidHint">최소 +10만 원</div>
+
+    <div class="toast" id="toast"></div>
+  </section>
+
+  <!-- ===== ROUND REVEAL ===== -->
+  <div id="reveal" class="overlay hidden">
+    <div class="sheet">
+      <div class="rev-tag" id="revTag">낙찰</div>
+      <div class="rev-emoji" id="revEmoji">🔨</div>
+      <div class="rev-name" id="revName">—</div>
+      <div class="rev-rows">
+        <div><span>낙찰가</span><b id="revBid">—</b></div>
+        <div><span>실제 감정가</span><b id="revValue">—</b></div>
+      </div>
+      <div class="rev-diff" id="revDiff">—</div>
+      <div class="rev-note" id="revNote">—</div>
+      <button class="primary" id="revBtn">다음 물건 ▶</button>
+    </div>
+  </div>
+
+  <!-- ===== FINAL RESULT ===== -->
+  <div id="result" class="overlay hidden">
+    <div class="sheet">
+      <div class="grade g-c" id="resGrade">C</div>
+      <div class="res-title" id="resTitle">—</div>
+      <div class="res-sub" id="resSub">—</div>
+      <div class="record-pill2 hidden" id="newRecord">🏆 신기록 달성!</div>
+
+      <div class="res-grid">
+        <div><span>총자산</span><b id="resTotal">—</b></div>
+        <div><span>순수익</span><b id="resProfit">—</b></div>
+        <div><span>수익률</span><b id="resRate">—</b></div>
+        <div><span>낙찰</span><b id="resItems">—</b></div>
+        <div><span>남은 현금</span><b id="resCash">—</b></div>
+        <div><span>물건 감정가</span><b id="resGoods">—</b></div>
+      </div>
+
+      <div class="res-list" id="resList"></div>
+      <div class="res-best">개인 최고 <b id="resBest">—</b></div>
+
+      <button class="primary" id="againBtn">🔁 한 판 더!</button>
+      <button class="ghost" id="lobbyBtn">로비로 돌아가기</button>
+
+      <nav class="mgh-nav" aria-label="미니게임 포털 이동">
+        <a class="mgh-link mgh-link--home" href="../index.html">🏠 미니게임 홈</a>
+        <a class="mgh-link" href="candle-battle-1min.html">📈 다른 게임</a>
+      </nav>
+    </div>
+  </div>
+
+</div>
+<script>
+/* ============================================================
+   《1분 경매 눈치싸움》 — single-file game logic
+   ============================================================ */
+(function(){
+'use strict';
+
+/* ---------- config ---------- */
+var SEED_MONEY   = 10000000;   /* 1,000만 원 */
+var TURN_SECONDS = 15;
+var EXTEND_SECONDS = 3;
+var MAX_EXTEND   = 3;
+var TICK_MS      = 100;
+var TICK_STEP    = 0.1;
+var LS_BEST      = 'auction_mindgame_best_v1';
+var LS_MUTE      = 'auction_mindgame_mute_v1';
+
+var ITEMS = [
+  { emoji:'🚉', name:'폐역 열차 카페 운영권', tag:'간이역 하나를 통째로. 손님은 기차가 데려온다',
+    lo:1800000, hi:3400000, flaw:'급수 배관 누수, 보수 80만', gem:'역무실에서 철도 유물 30점' },
+  { emoji:'⌚', name:'한정판 손목시계 50개 중 1개', tag:'박스와 보증서 완비. 진위 감별은 내 몫',
+    lo:2200000, hi:4200000, flaw:'무브먼트 오버홀 필요, 60만', gem:'한정 시리얼 007번' },
+  { emoji:'📚', name:'고전 만화책 초판 12권', tag:'허리가 펴진 책. 세월의 흔적까지 함께 온다',
+    lo:600000,  hi:1400000, flaw:'3권 표지에 낙서', gem:'1권에 작가 친필 사인' },
+  { emoji:'☕', name:'무인 카페 운영권 (권리금 포함)', tag:'24시간 무인. CCTV와 정수기까지 딸려 온다',
+    lo:1200000, hi:2600000, flaw:'정수기 필터와 소모품 교체 시즌', gem:'단골 300명이 붙은 자리' },
+  { emoji:'🏎️', name:'빈티지 포르쉐 미니어처 1:8', tag:'컬렉터들 사이에서 조용히 오르는 물건',
+    lo:1500000, hi:3300000, flaw:'도어 힌지 파손', gem:'제작사 사인이 들어간 베이스' }
+];
+var ROUNDS = ITEMS.length;
+
+var RIVALS = [
+  { id:'aggr', name:'강도현', emoji:'🔥', tag:'공격적 베팅러 · 일단 지르고 본다', style:'aggr' },
+  { id:'snip', name:'오세라', emoji:'🎯', tag:'짠돌이 스나이퍼 · 마지막 3초만 노린다', style:'snip' },
+  { id:'emo',  name:'문하늘', emoji:'💭', tag:'감정가 추종자 · 추정가 중간값을 믿는다', style:'emo' }
+];
+
+/* ---------- state ---------- */
+var S = {
+  phase:'lobby',        /* lobby | live | reveal | over */
+  round:0,
+  cash:SEED_MONEY,
+  queue:[],
+  item:null,
+  value:0,
+  base:0,
+  price:0,
+  leader:null,          /* 'user' | rival id | null */
+  timeLeft:0,
+  ext:0,
+  passed:false,
+  clock:0,
+  lastSec:99,
+  rivals:[],
+  owned:[],
+  results:[],
+  winner:null,
+  paid:0,
+  muted:false
+};
+
+var toastTimer = null;
+var extTimer = null;
+var audioCtx = null;
+
+/* ---------- tiny helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function rnd(){ return Math.random(); }
+function pick(a){ return a[Math.floor(rnd() * a.length)]; }
+function round10(v){ return Math.round(v / 100000) * 100000; }
+function clear(el){ while (el && el.firstChild) el.removeChild(el.firstChild); }
+function mk(tag, cls, text){
+  var el = document.createElement(tag);
+  if (cls){
+    var p = cls.split(' ');
+    for (var i = 0; i < p.length; i++){ if (p[i]) el.classList.add(p[i]); }
+  }
+  if (text !== undefined && text !== null) el.textContent = String(text);
+  return el;
+}
+function comma(n){
+  n = Math.round(n);
+  var neg = n < 0;
+  if (neg) n = -n;
+  var s = String(n), out = '';
+  for (var i = 0; i < s.length; i++){
+    var left = s.length - i;
+    out += s.charAt(i);
+    if (left > 1 && (left - 1) % 3 === 0) out += ',';
+  }
+  return (neg ? '-' : '') + out;
+}
+function man(n){
+  n = Math.round(n);
+  var sign = n < 0 ? '-' : '';
+  var a = Math.abs(n);
+  if (a >= 100000000){
+    var eok = Math.floor(a / 100000000);
+    var rest = Math.round((a % 100000000) / 10000);
+    return sign + comma(eok) + '억' + (rest ? ' ' + comma(rest) + '만' : '');
+  }
+  if (a >= 10000) return sign + comma(Math.round(a / 10000)) + '만';
+  return sign + comma(a);
+}
+function won(n){ return comma(n) + ' 원'; }
+
+function lsGet(k){
+  try { if (window.localStorage) return window.localStorage.getItem(k); } catch (e) {}
+  return null;
+}
+function lsSet(k, v){
+  try { if (window.localStorage) window.localStorage.setItem(k, v); } catch (e) {}
+}
+
+/* ---------- sound (Web Audio, no assets) ---------- */
+function audio(){
+  if (S.muted) return null;
+  if (audioCtx) return audioCtx;
+  try {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    audioCtx = new C();
+  } catch (e){ audioCtx = null; }
+  return audioCtx;
+}
+function tone(type, f0, f1, dur, vol, delay){
+  var c = audio();
+  if (!c) return;
+  try {
+    if (c.state === 'suspended' && c.resume) c.resume();
+    var t0 = (c.currentTime || 0) + (delay || 0);
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.type = type;
+    if (o.frequency && o.frequency.setValueAtTime) o.frequency.setValueAtTime(f0, t0);
+    if (f1 && o.frequency && o.frequency.exponentialRampToValueAtTime){
+      o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    }
+    if (g.gain && g.gain.setValueAtTime){
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    }
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.03);
+  } catch (e) {}
+}
+function sfx(kind){
+  switch (kind){
+    case 'userBid':
+      tone('square', 720, 1080, 0.09, 0.15);
+      tone('square', 1140, 1140, 0.05, 0.09, 0.08);
+      break;
+    case 'aiBid':
+      tone('triangle', 380, 520, 0.11, 0.11);
+      break;
+    case 'gavel':
+      tone('sine', 155, 62, 0.26, 0.32);
+      tone('square', 900, 320, 0.045, 0.09);
+      tone('sine', 118, 50, 0.34, 0.22, 0.12);
+      break;
+    case 'tick':
+      tone('square', 1250, 1250, 0.035, 0.05);
+      break;
+    case 'ext':
+      tone('sawtooth', 320, 940, 0.2, 0.11);
+      break;
+    case 'win':
+      tone('triangle', 660, 660, 0.11, 0.13);
+      tone('triangle', 880, 880, 0.11, 0.13, 0.11);
+      tone('triangle', 1320, 1320, 0.18, 0.13, 0.22);
+      break;
+    case 'lose':
+      tone('sine', 300, 140, 0.38, 0.16);
+      break;
+    case 'deny':
+      tone('square', 165, 110, 0.11, 0.11);
+      break;
+    case 'pass':
+      tone('sine', 430, 305, 0.15, 0.09);
+      break;
+    case 'round':
+      tone('triangle', 520, 780, 0.13, 0.09);
+      break;
+  }
+}
+function setMuted(m){
+  S.muted = !!m;
+  lsSet(LS_MUTE, S.muted ? '1' : '0');
+  var t = S.muted ? '🔇' : '🔊';
+  if ($('muteBtn')) $('muteBtn').textContent = t;
+  if ($('muteLobby')) $('muteLobby').textContent = t;
+}
+
+/* ---------- bidding math ---------- */
+function rollValue(it){
+  var r = rnd();
+  if (r < 0.13) return Math.max(300000, round10(it.lo * (0.66 + rnd() * 0.24)));
+  if (r > 0.82) return round10(it.hi * (1.04 + rnd() * 0.28));
+  return round10(it.lo + rnd() * (it.hi - it.lo));
+}
+function rivalValue(r, it){
+  /* 라이벌은 나와 같은 공개 추정가만 보고 자기 상한을 정한다 (진짜 감정가는 모른다).
+     성향마다 추정가 중간값에 대한 배수가 다르고, 그래서 판을 읽는 사람이 이긴다. */
+  var mid = (it.lo + it.hi) / 2;
+  if (r.style === 'aggr') return round10(mid * (0.76 + rnd() * 0.42));
+  if (r.style === 'snip') return round10(mid * (0.58 + rnd() * 0.28));
+  return round10(mid * (0.62 + rnd() * 0.38));
+}
+function rivalById(id){
+  for (var i = 0; i < S.rivals.length; i++){ if (S.rivals[i].id === id) return S.rivals[i]; }
+  return null;
+}
+function noteFor(it, v){
+  var head = '추정 ' + man(it.lo) + '~' + man(it.hi) + ' · ';
+  if (v < it.lo * 0.9) return head + '숨은 흠 — ' + it.flaw;
+  if (v > it.hi * 1.01) return head + '숨은 가치 — ' + it.gem;
+  return head + '추정 범위 안의 무난한 물건';
+}
+
+/* ---------- rendering ---------- */
+function renderHud(){
+  if ($('hudCash')) $('hudCash').textContent = man(S.cash);
+  if ($('roundTag')) $('roundTag').textContent = S.round + '/' + ROUNDS;
+}
+function renderItem(){
+  if (!S.item) return;
+  if ($('itemEmoji')) $('itemEmoji').textContent = S.item.emoji;
+  if ($('itemName')) $('itemName').textContent = S.item.name;
+  if ($('itemTag')) $('itemTag').textContent = S.item.tag;
+  if ($('estChip')) $('estChip').textContent = man(S.item.lo) + '~' + man(S.item.hi);
+  if ($('baseChip')) $('baseChip').textContent = man(S.base);
+}
+function renderPrice(){
+  if ($('priceVal')) $('priceVal').textContent = man(S.price);
+  var who = $('priceWho');
+  if (who){
+    if (S.leader === 'user') who.textContent = '선두 · 나';
+    else if (S.leader){ var r = rivalById(S.leader); who.textContent = '선두 · ' + (r ? r.name : '?'); }
+    else who.textContent = '선두 없음 · 유찰 위기';
+    who.classList.toggle('mine', S.leader === 'user');
+  }
+}
+function renderRivals(){
+  var row = $('rivalsRow');
+  if (!row) return;
+  clear(row);
+  for (var i = 0; i < S.rivals.length; i++){
+    var r = S.rivals[i];
+    var el = mk('div', 'rival'
+      + (r.id === S.leader ? ' leading' : '')
+      + (r.cash < 100000 ? ' broke' : ''));
+    el.appendChild(mk('span', 'rv-emoji', r.emoji));
+    var body = mk('div', 'rv-body');
+    body.appendChild(mk('b', '', r.name));
+    body.appendChild(mk('span', 'rv-cash', man(r.cash)));
+    el.appendChild(body);
+    if (r.mood) el.appendChild(mk('em', 'rv-mood', r.mood));
+    row.appendChild(el);
+  }
+}
+function renderAll(){
+  renderHud(); renderItem(); renderPrice(); renderRivals(); updateTimer(); updateBidButtons();
+}
+function updateTimer(){
+  var t = $('timeNum');
+  if (t){
+    t.textContent = String(Math.max(0, Math.ceil(S.timeLeft - 0.001)));
+    t.classList.toggle('warn', S.timeLeft <= 3.05 && S.timeLeft > 0);
+  }
+  var bar = $('timeBar');
+  if (bar){
+    var pct = Math.max(0, Math.min(100, S.timeLeft / TURN_SECONDS * 100));
+    bar.style.width = pct.toFixed(1) + '%';
+  }
+  var wrap = $('timeBarWrap');
+  if (wrap) wrap.classList.toggle('low', S.timeLeft <= 3.05);
+}
+function updateBidButtons(){
+  var live = S.phase === 'live';
+  var leading = S.leader === 'user';
+  var off = S.passed;
+  var defs = [['btn10', 100000], ['btn30', 300000], ['btn50', 500000]];
+  for (var i = 0; i < defs.length; i++){
+    var el = $(defs[i][0]);
+    if (!el) continue;
+    var ok = live && !leading && !off && (S.price + defs[i][1]) <= S.cash;
+    el.disabled = !ok;
+    el.classList.toggle('off', !ok);
+  }
+  var all = $('btnAll');
+  if (all){
+    var allCost = Math.floor(S.cash / 100000) * 100000;
+    var okAll = live && !leading && !off && allCost > S.price;
+    all.disabled = !okAll;
+    all.classList.toggle('off', !okAll);
+  }
+  var ps = $('btnPass');
+  if (ps){
+    var okP = live && !leading && !off;
+    ps.disabled = !okP;
+    ps.classList.toggle('off', !okP);
+    ps.textContent = off ? '관망 중' : (leading ? '선두 유지' : '패스');
+  }
+  var hint = $('bidHint');
+  if (hint){
+    if (leading) hint.textContent = '선두 · 지금 가격으로 낙찰된다';
+    else if (off) hint.textContent = '이번 물건은 관망 중 · 현금은 그대로';
+    else if (live) hint.textContent = '최소 +10만 · 내 현금 ' + man(S.cash);
+    else hint.textContent = ' ';
+  }
+}
+function addLog(kind, who, text){
+  var feed = $('feed');
+  if (!feed) return;
+  var line = mk('div', 'line ' + kind);
+  if (who) line.appendChild(mk('span', 'who', who));
+  line.appendChild(mk('span', 'txt', text));
+  feed.appendChild(line);
+  while (feed.children && feed.children.length > 30) feed.removeChild(feed.firstChild);
+  feed.scrollTop = feed.scrollHeight;
+}
+function toast(msg){
+  var el = $('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1150);
+}
+function deny(){
+  var a = $('actions');
+  if (a){
+    a.classList.remove('deny');
+    a.classList.add('deny');
+    setTimeout(function(){ a.classList.remove('deny'); }, 320);
+  }
+  sfx('deny');
+}
+function flashExt(){
+  var b = $('extBadge');
+  if (!b) return;
+  b.textContent = '+' + EXTEND_SECONDS + '초';
+  b.classList.remove('hidden');
+  b.classList.remove('pop');
+  b.classList.add('pop');
+  if (extTimer) clearTimeout(extTimer);
+  extTimer = setTimeout(function(){ if (b) b.classList.add('hidden'); }, 1500);
+}
+
+/* ---------- game flow ---------- */
+function shuffle(a){
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(rnd() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function startGame(){
+  S.phase = 'setup';
+  S.round = 0;
+  S.cash = SEED_MONEY;
+  S.owned = [];
+  S.results = [];
+  S.queue = shuffle(ITEMS.slice());
+  S.rivals = [];
+  for (var i = 0; i < RIVALS.length; i++){
+    var src = RIVALS[i];
+    S.rivals.push({
+      id:src.id, name:src.name, emoji:src.emoji, tag:src.tag, style:src.style,
+      cash:SEED_MONEY, maxBid:0, nextThink:0, mood:'', passed:false
+    });
+  }
+  if ($('lobby')) $('lobby').classList.add('hidden');
+  if ($('game')) $('game').classList.remove('hidden');
+  if ($('reveal')) $('reveal').classList.add('hidden');
+  if ($('result')) $('result').classList.add('hidden');
+  if ($('feed')) clear($('feed'));
+  nextRound();
+}
+function nextRound(){
+  S.round++;
+  S.item = S.queue[(S.round - 1) % S.queue.length];
+  S.value = rollValue(S.item);
+  S.base = Math.max(300000, round10(S.item.lo * (0.40 + rnd() * 0.22)));
+  S.price = S.base;
+  S.leader = null;
+  S.timeLeft = TURN_SECONDS;
+  S.ext = 0;
+  S.clock = 0;
+  S.passed = false;
+  S.winner = null;
+  S.paid = 0;
+  S.lastSec = 99;
+  S.phase = 'live';
+  for (var i = 0; i < S.rivals.length; i++){
+    var r = S.rivals[i];
+    r.passed = false;
+    r.mood = '';
+    r.maxBid = rivalValue(r, S.item);
+    if (r.style === 'aggr') r.nextThink = 500 + Math.floor(rnd() * 1100);
+    else if (r.style === 'snip') r.nextThink = 200;
+    else r.nextThink = 1400 + Math.floor(rnd() * 2400);
+  }
+  renderAll();
+  addLog('system', '', '경매 시작 · 시작가 ' + man(S.base) + ' 원');
+  if (S.round === 1){
+    addLog('system', '', 'TIP 추정 중간값 ' + man((S.item.lo + S.item.hi) / 2) + ' 원 — 그 아래로 사면 이득');
+  }
+  if (rnd() < 0.55){
+    var talker = S.rivals[Math.floor(rnd() * S.rivals.length)];
+    var line = talker.style === 'aggr' ? pick(['이건 내 거야', '오늘 감 좋은데', '일단 부딪혀 볼까'])
+             : talker.style === 'snip' ? pick(['난 조용히 볼게요', '끝나고 봐요', '비싸지면 안 사요'])
+             : pick(['감정가면 살게요', '평균값이면 만족해요', '너무 오르면 포기']);
+    addLog('rival', talker.emoji + ' ' + talker.name, line);
+  }
+  sfx('round');
+}
+function tick(){
+  if (S.phase !== 'live') return;
+  S.clock += TICK_MS;
+  S.timeLeft -= TICK_STEP;
+  if (S.timeLeft < 0) S.timeLeft = 0;
+
+  var sec = Math.ceil(S.timeLeft - 0.001);
+  if (S.timeLeft <= 3.05 && sec > 0 && sec !== S.lastSec){
+    S.lastSec = sec;
+    sfx('tick');
+  }
+  aiLoop();
+  if (S.phase !== 'live'){ updateTimer(); return; }
+  if (S.timeLeft <= 0){ finishRound(); return; }
+  updateTimer();
+  updateBidButtons();
+}
+
+/* ---------- AI ---------- */
+function pickInc(r){
+  if (r.style === 'aggr') return rnd() < 0.30 ? 500000 : 300000;
+  if (r.style === 'snip') return 100000;
+  return rnd() < 0.60 ? 100000 : 300000;
+}
+function aiBid(r, inc){
+  var maxBid = Math.min(r.maxBid, r.cash);
+  var target = S.price + inc;
+  if (target > maxBid) target = maxBid;
+  target = Math.floor(target / 100000) * 100000;
+  if (target <= S.price){ r.nextThink = S.clock + 700; return; }
+  placeBid(r.id, target, false);
+}
+function aiLoop(){
+  for (var i = 0; i < S.rivals.length; i++){
+    var r = S.rivals[i];
+    if (S.phase !== 'live') return;
+    if (r.id === S.leader) continue;
+    if (r.cash <= S.price) continue;
+    if (S.clock < r.nextThink) continue;
+    aiAct(r);
+  }
+}
+function aiAct(r){
+  var rem = S.timeLeft;
+  var maxBid = Math.min(r.maxBid, r.cash);
+  var next = S.price + 100000;
+
+  if (maxBid < next || r.cash < next){
+    if (r.mood !== '돈이 부족해'){ r.mood = '돈이 부족해'; renderRivals(); }
+    r.nextThink = S.clock + 900;
+    return;
+  }
+
+  if (r.style === 'snip'){
+    if (rem > 2.9){
+      if (rnd() < 0.10 && S.price < maxBid * 0.70){ aiBid(r, 100000); return; }
+      r.nextThink = S.clock + 280;
+      return;
+    }
+    if (S.price <= maxBid * 0.98 && rnd() < 0.90){ aiBid(r, 100000); return; }
+    if (r.mood !== '이 가격엔 안 사요'){ r.mood = '이 가격엔 안 사요'; renderRivals(); }
+    r.nextThink = S.clock + 160;
+    return;
+  }
+
+  if (r.style === 'aggr'){
+    if (rem > 12.0 && rnd() < 0.60){ aiBid(r, pickInc(r)); return; }
+    var room = (maxBid - S.price) / Math.max(1, maxBid);
+    var p = 0.22 + room * 0.75;
+    if (rem < 3) p += 0.15;
+    if (rnd() < p){ aiBid(r, pickInc(r)); return; }
+    r.mood = pick(['흠…', '조금 더', '갈까?']);
+    r.nextThink = S.clock + 600 + Math.floor(rnd() * 900);
+    renderRivals();
+    return;
+  }
+
+  /* follower: anchors on the appraisal range */
+  if (S.price <= maxBid * 0.99){
+    var pp = 0.24 + Math.min(0.50, (maxBid - S.price) / Math.max(1, maxBid));
+    if (rem < 3) pp += 0.20;
+    if (rnd() < pp){ aiBid(r, pickInc(r)); return; }
+    r.mood = pick(['적당한데…', '조금만 더']);
+  } else {
+    r.mood = '감정가 넘었어요';
+  }
+  r.nextThink = S.clock + 700 + Math.floor(rnd() * 1100);
+  renderRivals();
+}
+
+/* ---------- bidding ---------- */
+function placeBid(who, amount, isAll){
+  if (S.phase !== 'live') return false;
+  if (amount <= S.price) return false;
+  var r = who === 'user' ? null : rivalById(who);
+  if (r){
+    if (amount > r.cash || amount > r.maxBid) return false;
+  } else if (amount > S.cash){
+    return false;
+  }
+
+  S.price = amount;
+  S.leader = who;
+
+  var extended = false;
+  if (S.timeLeft <= 3.0 && S.ext < MAX_EXTEND){
+    S.timeLeft += EXTEND_SECONDS;
+    S.ext++;
+    extended = true;
+    S.lastSec = 99;
+  }
+
+  if (who === 'user'){
+    addLog('user', '나', (isAll ? '전 재산 ' : '') + man(amount) + ' 원 호가!');
+    sfx('userBid');
+    if (isAll) toast('올인! 판이 뒤집혔다');
+  } else if (r){
+    addLog('rival', r.emoji + ' ' + r.name, man(amount) + ' 원 호가');
+    sfx('aiBid');
+  }
+
+  if (extended){
+    flashExt();
+    addLog('system', '', '마지막 3초 입찰 — ' + EXTEND_SECONDS + '초 연장!');
+    sfx('ext');
+  }
+
+  /* others flinch and start thinking about a counter */
+  for (var i = 0; i < S.rivals.length; i++){
+    var o = S.rivals[i];
+    if (o.id === who) continue;
+    var wait = o.style === 'snip' ? (S.timeLeft <= 3.4 ? 120 : 520) : (200 + Math.floor(rnd() * 620));
+    if (o.nextThink > S.clock + wait) o.nextThink = S.clock + wait;
+    if (who === 'user' && amount > o.maxBid && o.mood !== '포기') o.mood = pick(['…', '포기', '너무 비싸']);
+  }
+
+  renderPrice(); renderRivals(); updateBidButtons(); updateTimer();
+  var pvEl = $('priceVal');
+  if (pvEl && who === 'user'){
+    pvEl.classList.remove('pulse');
+    void pvEl.offsetWidth;
+    pvEl.classList.add('pulse');
+  }
+  return true;
+}
+function userBid(kind){
+  if (S.phase !== 'live') return;
+  if (S.passed){ toast('이번 물건은 관망 중이야'); return; }
+  if (S.leader === 'user'){ toast('이미 내가 선두야'); return; }
+  var target;
+  if (kind === 'all') target = Math.floor(S.cash / 100000) * 100000;
+  else target = S.price + kind;
+
+  if (target > S.cash){ deny(); toast('현금이 부족해'); return; }
+  if (target <= S.price){ deny(); toast('이미 더 높은 호가가 있어'); return; }
+  placeBid('user', target, kind === 'all');
+}
+function userPass(){
+  if (S.phase !== 'live' || S.passed) return;
+  if (S.leader === 'user'){ toast('선두일 땐 패스할 수 없어'); return; }
+  S.passed = true;
+  addLog('system', '나', '이번 물건은 패스');
+  sfx('pass');
+  updateBidButtons();
+  toast('관망 모드 · 다음 물건을 노려');
+}
+
+/* ---------- settle ---------- */
+function finishRound(){
+  if (S.phase !== 'live') return;
+  S.phase = 'reveal';
+  var winner = S.leader;
+  var price = winner ? S.price : 0;
+  S.winner = winner;
+  S.paid = price;
+
+  if (winner === 'user'){
+    S.cash -= price;
+    if (S.cash < 0) S.cash = 0;
+    S.owned.push({ item:S.item, price:price, value:S.value });
+  } else if (winner){
+    var r = rivalById(winner);
+    if (r){ r.cash -= price; if (r.cash < 0) r.cash = 0; r.mood = '낙찰!'; }
+  }
+  S.results.push({
+    round:S.round, emoji:S.item.emoji, name:S.item.name,
+    winner:winner, price:price, value:S.value
+  });
+
+  if (winner === 'user') addLog('system', '', '낙찰! 내가 ' + man(price) + ' 원에 가져왔다');
+  else if (winner){ var w = rivalById(winner); addLog('system', '', (w ? w.name : '경쟁자') + ' 낙찰 · ' + man(price) + ' 원'); }
+  else addLog('system', '', '유찰 — 아무도 손을 들지 않았다');
+
+  sfx(winner ? 'gavel' : 'pass');
+  renderHud(); renderRivals();
+  showReveal();
+}
+function showReveal(){
+  var item = S.item;
+  var winner = S.winner;
+  var price = S.paid;
+  var value = S.value;
+  var diff = value - price;
+
+  if ($('revEmoji')) $('revEmoji').textContent = item.emoji;
+  if ($('revName')) $('revName').textContent = item.name;
+
+  var tag = $('revTag');
+  if (tag){
+    tag.classList.remove('win', 'lose', 'none');
+    if (winner === 'user'){ tag.textContent = '낙찰'; tag.classList.add(diff >= 0 ? 'win' : 'lose'); }
+    else if (winner){ tag.textContent = '경쟁자 낙찰'; tag.classList.add('none'); }
+    else { tag.textContent = '유찰'; tag.classList.add('none'); }
+  }
+  if ($('revBid')) $('revBid').textContent = winner ? won(price) : '—';
+  if ($('revValue')) $('revValue').textContent = won(value);
+
+  var d = $('revDiff');
+  if (d){
+    d.classList.remove('up', 'down', 'flat');
+    if (!winner){
+      d.textContent = '현금 그대로 · 다음 기회를 노려';
+      d.classList.add('flat');
+    } else if (winner === 'user'){
+      d.textContent = (diff >= 0 ? '+' : '') + man(diff) + ' 원 시세차익';
+      d.classList.add(diff >= 0 ? 'up' : 'down');
+    } else {
+      var r = rivalById(winner);
+      d.textContent = (r ? r.name : '경쟁자') + '의 셈: ' + (diff >= 0 ? '+' : '') + man(diff) + ' 원';
+      d.classList.add(diff >= 0 ? 'up' : 'down');
+    }
+  }
+  if ($('revNote')) $('revNote').textContent = noteFor(item, value);
+  if ($('revBtn')) $('revBtn').textContent = S.round >= ROUNDS ? '최종 결과 보기 ▶' : '다음 물건 ▶';
+
+  if ($('reveal')) $('reveal').classList.remove('hidden');
+  if (winner === 'user') sfx(diff >= 0 ? 'win' : 'lose');
+}
+function confirmReveal(){
+  if (S.phase !== 'reveal') return;
+  if ($('reveal')) $('reveal').classList.add('hidden');
+  if (S.round >= ROUNDS){ endGame(); return; }
+  nextRound();
+}
+
+/* ---------- final ---------- */
+function gradeOf(rate){
+  if (rate >= 30) return { g:'S', title:'경매의 신', sub:'감정가의 허를 정확히 찔렀다' };
+  if (rate >= 12) return { g:'A', title:'냉정한 사냥꾼', sub:'싼 값에 사서 제값을 아는 눈' };
+  if (rate >= 3)  return { g:'B', title:'수완 좋은 낙찰자', sub:'확실한 것만 골라 담았다' };
+  if (rate > -8)  return { g:'C', title:'신중한 관망러', sub:'안 산 것도 실력, 다음엔 한 번 더' };
+  return { g:'D', title:'지갑이 얇아진 하루', sub:'비싸게 사는 법을 오늘 배웠다' };
+}
+function loadBest(){
+  var raw = lsGet(LS_BEST);
+  if (!raw) return null;
+  try {
+    var o = JSON.parse(raw);
+    if (o && typeof o.total === 'number') return o;
+  } catch (e) {}
+  return null;
+}
+function saveBest(o){ lsSet(LS_BEST, JSON.stringify(o)); }
+function refreshLobby(){
+  var best = loadBest();
+  var v = $('recValue'), s = $('recSub');
+  if (!v) return;
+  if (best && best.total){
+    v.textContent = won(best.total);
+    if (s){
+      s.textContent = (best.rate >= 0 ? '+' : '') + best.rate.toFixed(1) + '%';
+      s.classList.toggle('up', best.rate >= 0);
+      s.classList.toggle('down', best.rate < 0);
+    }
+  } else {
+    v.textContent = '기록 없음';
+    if (s){ s.textContent = '첫 판에 도전'; s.classList.remove('up', 'down'); }
+  }
+}
+function renderResultList(){
+  var box = $('resList');
+  if (!box) return;
+  clear(box);
+  for (var i = 0; i < S.results.length; i++){
+    var r = S.results[i];
+    var row = mk('div', 'rl' + (r.winner === 'user' ? ' mine' : ''));
+    row.appendChild(mk('span', 'rl-e', r.emoji));
+    var mid = mk('div', 'rl-m');
+    mid.appendChild(mk('b', '', r.name));
+    var whoTxt = !r.winner ? '유찰 · 관망'
+      : (r.winner === 'user' ? '낙찰 ' + man(r.price) + ' 원'
+         : ((rivalById(r.winner) ? rivalById(r.winner).name : '경쟁자') + ' 낙찰 ' + man(r.price)));
+    mid.appendChild(mk('span', '', whoTxt));
+    row.appendChild(mid);
+    var diff = r.value - r.price;
+    var d = mk('span', 'rl-d', r.winner === 'user' ? ((diff >= 0 ? '+' : '') + man(diff)) : '—');
+    if (r.winner === 'user') d.classList.add(diff >= 0 ? 'up' : 'down');
+    row.appendChild(d);
+    box.appendChild(row);
+  }
+}
+function endGame(){
+  S.phase = 'over';
+  var valueSum = 0;
+  for (var i = 0; i < S.owned.length; i++) valueSum += S.owned[i].value;
+  var total = S.cash + valueSum;
+  var profit = total - SEED_MONEY;
+  var rate = SEED_MONEY ? (profit / SEED_MONEY * 100) : 0;
+  var g = gradeOf(rate);
+
+  var best = loadBest();
+  var isNew = !best || total > best.total;
+  if (isNew){ best = { total: total, rate: rate }; saveBest(best); }
+
+  var gr = $('resGrade');
+  if (gr){
+    gr.textContent = g.g;
+    gr.classList.remove('g-s', 'g-a', 'g-b', 'g-c', 'g-d');
+    gr.classList.add('g-' + g.g.toLowerCase());
+  }
+  if ($('resTitle')) $('resTitle').textContent = g.title;
+  if ($('resSub')) $('resSub').textContent = g.sub;
+  if ($('newRecord')) $('newRecord').classList.toggle('hidden', !isNew);
+
+  if ($('resTotal')) $('resTotal').textContent = won(total);
+  var pf = $('resProfit');
+  if (pf){
+    pf.textContent = (profit >= 0 ? '+' : '') + won(profit);
+    pf.classList.remove('up', 'down');
+    pf.classList.add(profit >= 0 ? 'up' : 'down');
+  }
+  var rt = $('resRate');
+  if (rt){
+    rt.textContent = (rate >= 0 ? '+' : '') + rate.toFixed(1) + '%';
+    rt.classList.remove('up', 'down');
+    rt.classList.add(rate >= 0 ? 'up' : 'down');
+  }
+  if ($('resItems')) $('resItems').textContent = S.owned.length + '건 / ' + ROUNDS;
+  if ($('resCash')) $('resCash').textContent = man(S.cash) + ' 원';
+  if ($('resGoods')) $('resGoods').textContent = man(valueSum) + ' 원';
+  if ($('resBest')) $('resBest').textContent = won(best.total) + ' · ' + (best.rate >= 0 ? '+' : '') + best.rate.toFixed(1) + '%';
+
+  renderResultList();
+  refreshLobby();
+  if ($('result')) $('result').classList.remove('hidden');
+  sfx(rate >= 0 ? 'win' : 'lose');
+}
+
+/* ---------- lobby wiring ---------- */
+function renderRivalsPreview(){
+  var box = $('rivalsPreview');
+  if (!box) return;
+  clear(box);
+  for (var i = 0; i < RIVALS.length; i++){
+    var r = RIVALS[i];
+    var row = mk('div', 'rv-prev');
+    row.appendChild(mk('span', 'e', r.emoji));
+    row.appendChild(mk('span', 'n', r.name));
+    row.appendChild(mk('span', 't', r.tag));
+    box.appendChild(row);
+  }
+}
+function toLobby(){
+  if ($('result')) $('result').classList.add('hidden');
+  if ($('reveal')) $('reveal').classList.add('hidden');
+  if ($('game')) $('game').classList.add('hidden');
+  if ($('lobby')) $('lobby').classList.remove('hidden');
+  S.phase = 'lobby';
+  refreshLobby();
+}
+function bind(id, ev, fn){
+  var el = $(id);
+  if (el && el.addEventListener) el.addEventListener(ev, fn);
+}
+function boot(){
+  S.muted = lsGet(LS_MUTE) === '1';
+  renderRivalsPreview();
+  refreshLobby();
+  setMuted(S.muted);
+
+  bind('startBtn', 'click', startGame);
+  bind('againBtn', 'click', startGame);
+  bind('lobbyBtn', 'click', toLobby);
+  bind('revBtn', 'click', confirmReveal);
+  bind('btn10', 'click', function(){ userBid(100000); });
+  bind('btn30', 'click', function(){ userBid(300000); });
+  bind('btn50', 'click', function(){ userBid(500000); });
+  bind('btnAll', 'click', function(){ userBid('all'); });
+  bind('btnPass', 'click', userPass);
+  bind('muteBtn', 'click', function(){ setMuted(!S.muted); });
+  bind('muteLobby', 'click', function(){ setMuted(!S.muted); });
+
+  setInterval(tick, TICK_MS);
+}
+
+/* test / debug hook (no effect on play) */
+try {
+  window.__AUCTION__ = {
+    version:'1.0',
+    state:function(){
+      var v = 0, i;
+      for (i = 0; i < S.owned.length; i++) v += S.owned[i].value;
+      return {
+        phase:S.phase, round:S.round, cash:S.cash, price:S.price, base:S.base,
+        leader:S.leader, timeLeft:S.timeLeft, ext:S.ext, passed:S.passed,
+        owned:S.owned.length, ownedValue:v, value:S.value, winner:S.winner,
+        estLo:(S.item ? S.item.lo : 0), estHi:(S.item ? S.item.hi : 0),
+        muted:S.muted, results:S.results.slice()
+      };
+    },
+    start:startGame, next:confirmReveal, bid:userBid, pass:userPass
+  };
+} catch (e) {}
+
+boot();
+})();
+</script>
+</body>
+</html>
