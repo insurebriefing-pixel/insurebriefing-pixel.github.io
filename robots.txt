@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# 배포 주소가 정해지면 아래 두 줄의 주석을 풀고 주소를 넣어 주세요.
-# Sitemap: https://example.com/sitemap.xml
+Sitemap: https://insurebriefing-pixel.github.io/sitemap.xml
